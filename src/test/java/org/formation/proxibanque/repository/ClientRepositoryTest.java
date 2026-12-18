@@ -4,13 +4,10 @@ import org.formation.proxibanque.entity.CarteBancaire;
 import org.formation.proxibanque.entity.Client;
 import org.formation.proxibanque.entity.CompteCourant;
 import org.formation.proxibanque.entity.CompteEpargne;
-import org.formation.proxibanque.entity.Placement;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
-
-import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,50 +29,30 @@ class ClientRepositoryTest {
     }
 
     @Test
-    void supprimerUnClientSupprimeSesComptesEtPlacementsEtGardeSesCartes() {
-        CarteBancaire carte = entityManager.persist(new CarteBancaire("4970999999999999", "VISA_PREMIER"));
-        Client client = new Client();
-        client.setNom("Test");
-        client.setPrenom("Client");
-        client.setType("PARTICULIER");
-        client.setCompteCourant(new CompteCourant("CC9999", 100));
-        client.setCompteEpargne(new CompteEpargne("CE9999", 200));
-        client.getCartes().add(carte);
-        client.ajouterPlacement(new Placement("PARIS", 1000, LocalDate.now()));
-        entityManager.persist(client);
-        entityManager.flush();
-        Long clientId = client.getId();
-        Long compteCourantId = client.getCompteCourant().getId();
-        Long compteEpargneId = client.getCompteEpargne().getId();
-        Long placementId = client.getPlacements().getFirst().getId();
-        entityManager.clear();
+    void laCarteDeDupontEstSurSonCompteCourant() {
+        Client dupont = repository.findById(1L).orElseThrow();
 
-        Client trouve = repository.findById(clientId).orElseThrow();
-        trouve.desactiverCartes();
-        repository.delete(trouve);
-        entityManager.flush();
-        entityManager.clear();
-
-        assertThat(repository.findById(clientId)).isEmpty();
-        assertThat(entityManager.find(CompteCourant.class, compteCourantId)).isNull();
-        assertThat(entityManager.find(CompteEpargne.class, compteEpargneId)).isNull();
-        assertThat(entityManager.find(Placement.class, placementId)).isNull();
-        CarteBancaire carteRestante = entityManager.find(CarteBancaire.class, carte.getId());
-        assertThat(carteRestante).isNotNull();
-        assertThat(carteRestante.isActive()).isFalse();
+        assertThat(dupont.getCompteCourant().getCartes())
+                .singleElement()
+                .extracting(CarteBancaire::getNumero)
+                .isEqualTo("4970100000000001");
+        assertThat(dupont.getCompteEpargne().getCartes()).isEmpty();
     }
 
     @Test
-    void unPlacementAjouteAuClientRecoitUnIdAuFlush() {
-        Client fortune = repository.findAll().stream()
-                .filter(client -> client.getAvoirs() > 500000)
-                .findFirst()
-                .orElseThrow();
-        Placement placement = new Placement("NEW_YORK", 50000, LocalDate.now());
+    void supprimerUnClientSupprimeSesComptesEtGardeSaCarteDesactivee() {
+        Client dupont = repository.findById(1L).orElseThrow();
 
-        fortune.ajouterPlacement(placement);
-        repository.flush();
+        dupont.desactiverCartes();
+        repository.delete(dupont);
 
-        assertThat(placement.getId()).isNotNull();
+        assertThat(repository.findAll()).hasSize(3);
+        entityManager.clear();
+
+        assertThat(entityManager.find(CompteCourant.class, 1L)).isNull();
+        assertThat(entityManager.find(CompteEpargne.class, 2L)).isNull();
+        CarteBancaire carte = entityManager.find(CarteBancaire.class, 1L);
+        assertThat(carte).isNotNull();
+        assertThat(carte.isActive()).isFalse();
     }
 }

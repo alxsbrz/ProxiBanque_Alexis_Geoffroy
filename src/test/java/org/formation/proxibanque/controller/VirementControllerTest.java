@@ -1,7 +1,6 @@
 package org.formation.proxibanque.controller;
 
-import org.formation.proxibanque.exception.IntrouvableException;
-import org.formation.proxibanque.exception.SoldeInsuffisantException;
+import org.formation.proxibanque.exception.MetierException;
 import org.formation.proxibanque.service.VirementService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +42,7 @@ class VirementControllerTest {
 
     @Test
     void virementAvecSoldeInsuffisantDoitRetourner400() throws Exception {
-        willThrow(new SoldeInsuffisantException("Solde insuffisant sur le compte CE0001"))
+        willThrow(new MetierException("Solde insuffisant sur le compte CE0001"))
                 .given(virementService).virement(1L, 2L, 100);
 
         mvc.perform(post("/virements").contentType(MediaType.APPLICATION_JSON).content(virement))
@@ -52,16 +51,17 @@ class VirementControllerTest {
     }
 
     @Test
-    void virementVersUnCompteIntrouvableDoitRetourner404() throws Exception {
-        willThrow(new IntrouvableException("Compte introuvable : 2"))
+    void virementVersUnCompteIntrouvableDoitRetourner400() throws Exception {
+        willThrow(new MetierException("Compte introuvable : 2"))
                 .given(virementService).virement(1L, 2L, 100);
 
         mvc.perform(post("/virements").contentType(MediaType.APPLICATION_JSON).content(virement))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erreur").value("Compte introuvable : 2"));
     }
 
     @Test
-    void virementSansCompteSourceDoitRetourner400() throws Exception {
+    void virementSansCompteSourceDoitRetourner422() throws Exception {
         mvc.perform(
                         post("/virements")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -72,7 +72,7 @@ class VirementControllerTest {
                                         }
                                         """)
                 )
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.sourceId").value("Le compte source est obligatoire"));
 
         then(virementService).shouldHaveNoInteractions();

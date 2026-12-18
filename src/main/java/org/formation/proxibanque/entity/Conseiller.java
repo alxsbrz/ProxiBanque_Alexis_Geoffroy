@@ -6,7 +6,7 @@ import jakarta.persistence.OneToMany;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.formation.proxibanque.exception.LimiteClientsException;
+import org.formation.proxibanque.exception.MetierException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +25,7 @@ public class Conseiller extends Personne {
 
     public void ajouterClient(Client client) {
         if (clients.size() >= MAX_CLIENTS) {
-            throw new LimiteClientsException("Un conseiller ne peut pas gérer plus de " + MAX_CLIENTS + " clients");
+            throw new MetierException("Un conseiller ne peut pas gérer plus de " + MAX_CLIENTS + " clients");
         }
         clients.add(client);
     }

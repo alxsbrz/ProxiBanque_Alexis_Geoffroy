@@ -7,6 +7,7 @@ import org.formation.proxibanque.dto.ClientDto;
 import org.formation.proxibanque.dto.ClientUpdateDto;
 import org.formation.proxibanque.service.ClientService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,18 +24,24 @@ public class ClientController {
     }
 
     @GetMapping("{id}")
-    ClientDto lire(@PathVariable Long id) {
-        return service.lireClient(id);
+    ResponseEntity<ClientDto> lire(@PathVariable Long id) {
+        return service.lireClient(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PatchMapping("{id}")
-    ClientDto modifier(@PathVariable Long id, @RequestBody ClientUpdateDto dto) {
-        return service.modifierClient(id, dto);
+    ResponseEntity<ClientDto> modifier(@PathVariable Long id, @RequestBody ClientUpdateDto dto) {
+        return service.modifierClient(id, dto)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void supprimer(@PathVariable Long id) {
-        service.supprimerClient(id);
+    ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        if (service.supprimerClient(id)) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
 }

@@ -2,7 +2,6 @@ package org.formation.proxibanque.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 
 public record ClientCreateDto(
         @NotNull(message = "Le conseiller est obligatoire")
@@ -16,5 +15,4 @@ public record ClientCreateDto(
         String ville,
         String telephone,
         @NotNull(message = "Le type est obligatoire")
-        @Pattern(regexp = "PARTICULIER|ENTREPRISE", message = "Le type doit être PARTICULIER ou ENTREPRISE")
         String type) { }

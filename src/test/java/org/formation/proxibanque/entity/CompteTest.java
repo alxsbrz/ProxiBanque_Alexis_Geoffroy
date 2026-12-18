@@ -1,6 +1,6 @@
 package org.formation.proxibanque.entity;
 
-import org.formation.proxibanque.exception.SoldeInsuffisantException;
+import org.formation.proxibanque.exception.MetierException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,7 +41,7 @@ class CompteTest {
         CompteCourant compte = new CompteCourant("CC1", 100);
 
         assertThatThrownBy(() -> compte.debiter(1101))
-                .isInstanceOf(SoldeInsuffisantException.class);
+                .isInstanceOf(MetierException.class);
         assertThat(compte.getSolde()).isEqualTo(100);
     }
 
@@ -59,7 +59,7 @@ class CompteTest {
         CompteEpargne compte = new CompteEpargne("CE1", 500);
 
         assertThatThrownBy(() -> compte.debiter(501))
-                .isInstanceOf(SoldeInsuffisantException.class);
+                .isInstanceOf(MetierException.class);
         assertThat(compte.getSolde()).isEqualTo(500);
     }
 }

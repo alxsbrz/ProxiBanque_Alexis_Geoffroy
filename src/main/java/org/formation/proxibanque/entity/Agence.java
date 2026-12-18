@@ -3,7 +3,7 @@ package org.formation.proxibanque.entity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToOne;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,7 +17,7 @@ import java.time.LocalDate;
 public class Agence {
 
     @Id
-    @Pattern(regexp = "[A-Za-z0-9]{5}", message = "Le numéro d'agence doit faire 5 caractères alphanumériques")
+    @Size(min = 5, max = 5, message = "Le numéro d'agence doit faire 5 caractères")
     private String numero;
     private LocalDate dateCreation;
 

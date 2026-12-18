@@ -1,6 +1,6 @@
 package org.formation.proxibanque.entity;
 
-import org.formation.proxibanque.exception.LimiteClientsException;
+import org.formation.proxibanque.exception.MetierException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +27,7 @@ class ConseillerTest {
         }
 
         assertThatThrownBy(() -> conseiller.ajouterClient(new Client()))
-                .isInstanceOf(LimiteClientsException.class);
+                .isInstanceOf(MetierException.class);
         assertThat(conseiller.getClients()).hasSize(10);
     }
 }

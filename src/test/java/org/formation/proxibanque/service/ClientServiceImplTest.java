@@ -5,9 +5,9 @@ import org.formation.proxibanque.dto.ClientDto;
 import org.formation.proxibanque.dto.ClientUpdateDto;
 import org.formation.proxibanque.entity.CarteBancaire;
 import org.formation.proxibanque.entity.Client;
+import org.formation.proxibanque.entity.CompteCourant;
 import org.formation.proxibanque.entity.Conseiller;
-import org.formation.proxibanque.exception.IntrouvableException;
-import org.formation.proxibanque.exception.LimiteClientsException;
+import org.formation.proxibanque.exception.MetierException;
 import org.formation.proxibanque.mapper.ClientMapper;
 import org.formation.proxibanque.mapper.ClientMapperImpl;
 import org.formation.proxibanque.repository.ClientRepository;
@@ -57,11 +57,22 @@ class ClientServiceImplTest {
     }
 
     @Test
+    void creerClientAvecUnTypeInconnuEchoue() {
+        ClientCreateDto autre = new ClientCreateDto(1L, "Dupont", "Jean", null, null, null, null, "AUTRE");
+
+        assertThatThrownBy(() -> service.creerClient(autre))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Le type doit être PARTICULIER ou ENTREPRISE");
+        then(clientRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
     void creerClientAvecConseillerIntrouvableEchoue() {
         given(conseillerRepository.findById(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.creerClient(nouveauClient))
-                .isInstanceOf(IntrouvableException.class);
+                .isInstanceOf(MetierException.class)
+                .hasMessage("Conseiller introuvable : 1");
     }
 
     @Test
@@ -73,7 +84,7 @@ class ClientServiceImplTest {
         given(conseillerRepository.findById(1L)).willReturn(Optional.of(conseiller));
 
         assertThatThrownBy(() -> service.creerClient(nouveauClient))
-                .isInstanceOf(LimiteClientsException.class);
+                .isInstanceOf(MetierException.class);
         then(clientRepository).should(never()).save(any());
     }
 
@@ -84,18 +95,18 @@ class ClientServiceImplTest {
         client.setNom("Lefebvre");
         given(clientRepository.findById(3L)).willReturn(Optional.of(client));
 
-        ClientDto lu = service.lireClient(3L);
+        Optional<ClientDto> lu = service.lireClient(3L);
 
-        assertThat(lu.id()).isEqualTo(3L);
-        assertThat(lu.nom()).isEqualTo("Lefebvre");
+        assertThat(lu).isPresent();
+        assertThat(lu.get().id()).isEqualTo(3L);
+        assertThat(lu.get().nom()).isEqualTo("Lefebvre");
     }
 
     @Test
-    void lireClientIntrouvableEchoue() {
+    void lireClientIntrouvableRetourneVide() {
         given(clientRepository.findById(99L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.lireClient(99L))
-                .isInstanceOf(IntrouvableException.class);
+        assertThat(service.lireClient(99L)).isEmpty();
     }
 
     @Test
@@ -104,36 +115,46 @@ class ClientServiceImplTest {
         client.setNom("Dupont");
         client.setAdresse("12 rue des Lilas");
         client.setVille("Paris");
+        client.setTelephone("0601020304");
         given(clientRepository.findById(1L)).willReturn(Optional.of(client));
 
-        ClientDto modifie = service.modifierClient(1L, new ClientUpdateDto("3 rue Neuve", "69001", "Lyon", null));
+        ClientDto modifie = service.modifierClient(1L, new ClientUpdateDto("3 rue Neuve", "69001", "Lyon", null))
+                .orElseThrow();
 
         assertThat(modifie.nom()).isEqualTo("Dupont");
         assertThat(modifie.adresse()).isEqualTo("3 rue Neuve");
         assertThat(modifie.codePostal()).isEqualTo("69001");
         assertThat(modifie.ville()).isEqualTo("Lyon");
-        assertThat(modifie.telephone()).isNull();
+        assertThat(modifie.telephone()).isEqualTo("0601020304");
+    }
+
+    @Test
+    void modifierClientIntrouvableRetourneVide() {
+        given(clientRepository.findById(99L)).willReturn(Optional.empty());
+
+        assertThat(service.modifierClient(99L, new ClientUpdateDto(null, null, "Lyon", null))).isEmpty();
     }
 
     @Test
     void supprimerClientDesactiveSesCartesEtLeSupprime() {
-        Client client = new Client();
         CarteBancaire carte = new CarteBancaire("4970", "VISA_ELECTRON");
-        client.getCartes().add(carte);
+        Client client = new Client();
+        client.setCompteCourant(new CompteCourant("CC1", 0));
+        client.getCompteCourant().getCartes().add(carte);
         given(clientRepository.findById(1L)).willReturn(Optional.of(client));
 
-        service.supprimerClient(1L);
+        boolean supprime = service.supprimerClient(1L);
 
+        assertThat(supprime).isTrue();
         assertThat(carte.isActive()).isFalse();
         then(clientRepository).should().delete(client);
     }
 
     @Test
-    void supprimerClientIntrouvableEchoue() {
+    void supprimerClientIntrouvableRetourneFaux() {
         given(clientRepository.findById(99L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.supprimerClient(99L))
-                .isInstanceOf(IntrouvableException.class);
+        assertThat(service.supprimerClient(99L)).isFalse();
         then(clientRepository).should(never()).delete(any());
     }
 }

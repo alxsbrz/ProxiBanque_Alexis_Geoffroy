@@ -20,14 +20,17 @@ public interface ClientMapper {
     @Mapping(target = "compteCourant", ignore = true)
     @Mapping(target = "compteEpargne", ignore = true)
     @Mapping(target = "comptes", ignore = true)
-    @Mapping(target = "cartes", ignore = true)
     @Mapping(target = "placements", ignore = true)
     Client toEntity(ClientCreateDto dto);
 
-    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE, ignoreByDefault = true)
-    @Mapping(target = "adresse")
-    @Mapping(target = "codePostal")
-    @Mapping(target = "ville")
-    @Mapping(target = "telephone")
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "nom", ignore = true)
+    @Mapping(target = "prenom", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "compteCourant", ignore = true)
+    @Mapping(target = "compteEpargne", ignore = true)
+    @Mapping(target = "comptes", ignore = true)
+    @Mapping(target = "placements", ignore = true)
     void updateEntity(@MappingTarget Client client, ClientUpdateDto dto);
 }

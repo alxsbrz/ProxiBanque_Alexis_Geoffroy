@@ -2,7 +2,7 @@ package org.formation.proxibanque.service;
 
 import lombok.RequiredArgsConstructor;
 import org.formation.proxibanque.entity.Compte;
-import org.formation.proxibanque.exception.IntrouvableException;
+import org.formation.proxibanque.exception.MetierException;
 import org.formation.proxibanque.repository.CompteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +30,6 @@ public class VirementServiceImpl implements VirementService {
 
     private Compte trouverCompte(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new IntrouvableException("Compte introuvable : " + id));
+                .orElseThrow(() -> new MetierException("Compte introuvable : " + id));
     }
 }

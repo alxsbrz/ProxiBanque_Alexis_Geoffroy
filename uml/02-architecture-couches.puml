@@ -1,0 +1,27 @@
+@startuml
+top to bottom direction
+skinparam rectangle {
+  RoundCorner 8
+}
+
+actor "Conseiller\nAuditeur" as U
+
+rectangle "**controller**\nreçoit les requêtes HTTP, renvoie du JSON" as C
+rectangle "**dto**\nobjets échangés avec l'extérieur\n+ mapper MapStruct" as D
+rectangle "**service**\nrègles métier, @Transactional" as S
+rectangle "**repository**\naccès à la base (JpaRepository)" as R
+database "H2" as DB
+rectangle "**entity**\nclasses métier (@Entity)" as E
+rectangle "**exception**\nerreurs métier" as X
+
+U --> C : HTTP / JSON
+C --> S : appelle
+S --> R : appelle
+R --> DB : SQL (Hibernate)
+
+C ..> D : convertit
+S ..> E : manipule
+R ..> E : charge / enregistre
+S ..> X : lève
+C ..> X : attrape (ControllerExceptionHandler)
+@enduml

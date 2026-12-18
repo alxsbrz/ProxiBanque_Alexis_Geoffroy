@@ -1,0 +1,40 @@
+@startuml
+left to right direction
+
+actor "Conseiller clientèle" as Conseiller
+actor "Auditeur" as Auditeur
+
+rectangle ProxiBanqueSI {
+  usecase "Créer un client" as UC1
+  usecase "Lire un client" as UC2
+  usecase "Modifier un client" as UC3
+  usecase "Supprimer un client" as UC4
+  usecase "Supprimer les comptes\ndu client" as UC4a
+  usecase "Désactiver les cartes\ndu client" as UC4b
+  usecase "Faire un virement\ncompte à compte" as UC5
+  usecase "Simuler un crédit" as UC6
+  usecase "Crédit consommation" as UC6a
+  usecase "Crédit immobilier" as UC6b
+  usecase "Gérer le patrimoine\n(placement en bourse)" as UC7
+  usecase "Vérifier que le client\nest fortuné (> 500 000 €)" as UC7a
+  usecase "Auditer une agence" as UC8
+  usecase "Analyser les comptes\ndes clients" as UC8a
+}
+
+Conseiller --> UC1
+Conseiller --> UC2
+Conseiller --> UC3
+Conseiller --> UC4
+Conseiller --> UC5
+Conseiller --> UC6
+Conseiller --> UC7
+
+UC4 ..> UC4a : <<include>>
+UC4 ..> UC4b : <<include>>
+UC6a --|> UC6
+UC6b --|> UC6
+UC7 ..> UC7a : <<include>>
+
+UC8 <-- Auditeur
+UC8 ..> UC8a : <<include>>
+@enduml

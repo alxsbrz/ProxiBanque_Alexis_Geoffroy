@@ -6,17 +6,20 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.formation.proxibanque.exception.SoldeInsuffisantException;
-import org.hibernate.annotations.DiscriminatorOptions;
+import org.formation.proxibanque.exception.MetierException;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorOptions(force = true)
+@Inheritance(strategy = InheritanceType.JOINED)
 @NoArgsConstructor
 @Getter
 @Setter
@@ -26,8 +29,13 @@ public abstract class Compte {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String numero;
+    @Setter(AccessLevel.NONE)
     private double solde;
     private LocalDate dateOuverture;
+
+    @OneToMany
+    @JoinColumn(name = "compte_id")
+    private List<CarteBancaire> cartes = new ArrayList<>();
 
     protected Compte(String numero, double solde) {
         this.numero = numero;
@@ -43,7 +51,7 @@ public abstract class Compte {
 
     public void debiter(double montant) {
         if (!peutDebiter(montant)) {
-            throw new SoldeInsuffisantException("Solde insuffisant sur le compte " + numero);
+            throw new MetierException("Solde insuffisant sur le compte " + numero);
         }
         solde -= montant;
     }

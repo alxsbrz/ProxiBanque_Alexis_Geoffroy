@@ -1,0 +1,84 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+package entity {
+
+  class Agence {
+    - numero : String {id, 5 caractères}
+    - dateCreation : LocalDate
+  }
+
+  abstract class Personne {
+    - nom : String
+    - prenom : String
+  }
+
+  class Gerant
+
+  class Conseiller {
+    + {static} MAX_CLIENTS : int = 10
+    + ajouterClient(client : Client)
+  }
+
+  class Client {
+    + {static} SEUIL_FORTUNE : double = 500000
+    - adresse : String
+    - codePostal : String
+    - ville : String
+    - telephone : String
+    - type : String {PARTICULIER, ENTREPRISE}
+    + getComptes() : List<Compte>
+    + getAvoirs() : double
+    + estFortune() : boolean
+    + ajouterPlacement(placement : Placement)
+    + desactiverCartes()
+  }
+
+  abstract class Compte {
+    - numero : String
+    - solde : double
+    - dateOuverture : LocalDate
+    + crediter(montant : double)
+    + debiter(montant : double)
+    + {abstract} peutDebiter(montant : double) : boolean
+  }
+
+  class CompteCourant {
+    - decouvert : double = 1000
+    + peutDebiter(montant : double) : boolean
+  }
+
+  class CompteEpargne {
+    - taux : double = 0.03
+    + peutDebiter(montant : double) : boolean
+  }
+
+  class CarteBancaire {
+    - numero : String
+    - type : String {VISA_ELECTRON, VISA_PREMIER}
+    - active : boolean = true
+    + desactiver()
+  }
+
+  class Placement {
+    - bourse : String {PARIS, NEW_YORK, TOKYO}
+    - montant : double
+    - date : LocalDate
+  }
+}
+
+Personne <|-- Gerant
+Personne <|-- Conseiller
+Personne <|-- Client
+Compte <|-- CompteCourant
+Compte <|-- CompteEpargne
+
+Agence "1" -- "1 gerant" Gerant : est dirigée par >
+Gerant "1" o-- "0..* conseillers" Conseiller : est responsable de >
+Conseiller "1" o-- "0..10 clients" Client : gère >
+Client "1" *-- "0..1 compteCourant" CompteCourant
+Client "1" *-- "0..1 compteEpargne" CompteEpargne
+Client "1" *-- "0..* placements" Placement
+Compte "1" o-- "0..* cartes" CarteBancaire
+@enduml

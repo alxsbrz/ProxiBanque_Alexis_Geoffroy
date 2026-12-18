@@ -2,7 +2,7 @@ package org.formation.proxibanque.controller;
 
 import org.formation.proxibanque.dto.PlacementCreateDto;
 import org.formation.proxibanque.dto.PlacementDto;
-import org.formation.proxibanque.exception.ClientNonFortuneException;
+import org.formation.proxibanque.exception.MetierException;
 import org.formation.proxibanque.service.PatrimoineService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +53,7 @@ class PatrimoineControllerTest {
     @Test
     void placerPourUnClientNonFortuneDoitRetourner400() throws Exception {
         given(patrimoineService.placer(1L, new PlacementCreateDto(1L, "PARIS", 500)))
-                .willThrow(new ClientNonFortuneException("Le client n'est pas fortuné"));
+                .willThrow(new MetierException("Le client n'est pas fortuné"));
 
         mvc.perform(
                         post("/clients/1/placements")
@@ -72,6 +72,9 @@ class PatrimoineControllerTest {
 
     @Test
     void placerSurUneBourseInconnueDoitRetourner400() throws Exception {
+        given(patrimoineService.placer(3L, new PlacementCreateDto(5L, "LONDRES", 100000)))
+                .willThrow(new IllegalArgumentException("La bourse doit être PARIS, NEW_YORK ou TOKYO"));
+
         mvc.perform(
                         post("/clients/3/placements")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -79,12 +82,28 @@ class PatrimoineControllerTest {
                                         {
                                             "compteId": 5,
                                             "bourse": "LONDRES",
-                                            "montant": -10
+                                            "montant": 100000
                                         }
                                         """)
                 )
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.bourse").value("La bourse doit être PARIS, NEW_YORK ou TOKYO"))
+                .andExpect(jsonPath("$.erreur").value("La bourse doit être PARIS, NEW_YORK ou TOKYO"));
+    }
+
+    @Test
+    void placerAvecCorpsInvalideDoitRetourner422() throws Exception {
+        mvc.perform(
+                        post("/clients/3/placements")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "montant": -10
+                                        }
+                                        """)
+                )
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.compteId").value("Le compte est obligatoire"))
+                .andExpect(jsonPath("$.bourse").value("La bourse est obligatoire"))
                 .andExpect(jsonPath("$.montant").value("Le montant doit être positif"));
 
         then(patrimoineService).shouldHaveNoInteractions();

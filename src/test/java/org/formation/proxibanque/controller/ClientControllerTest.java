@@ -3,8 +3,7 @@ package org.formation.proxibanque.controller;
 import org.formation.proxibanque.dto.ClientCreateDto;
 import org.formation.proxibanque.dto.ClientDto;
 import org.formation.proxibanque.dto.ClientUpdateDto;
-import org.formation.proxibanque.exception.IntrouvableException;
-import org.formation.proxibanque.exception.LimiteClientsException;
+import org.formation.proxibanque.exception.MetierException;
 import org.formation.proxibanque.service.ClientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +11,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -62,30 +63,41 @@ class ClientControllerTest {
     }
 
     @Test
-    void creerClientAvecCorpsInvalideDoitRetourner400() throws Exception {
+    void creerClientAvecCorpsInvalideDoitRetourner422() throws Exception {
         mvc.perform(
                         post("/clients")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         """
                                                 {
-                                                    "prenom": "Jean",
-                                                    "type": "AUTRE"
+                                                    "prenom": "Jean"
                                                 }
                                                 """
                                 )
                 )
                 .andDo(print())
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.conseillerId").value("Le conseiller est obligatoire"))
                 .andExpect(jsonPath("$.nom").value("Le nom est obligatoire"))
-                .andExpect(jsonPath("$.type").value("Le type doit être PARTICULIER ou ENTREPRISE"));
+                .andExpect(jsonPath("$.type").value("Le type est obligatoire"));
+
+        then(clientService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void creerClientAvecUnTypeInconnuDoitRetourner400() throws Exception {
+        given(clientService.creerClient(any(ClientCreateDto.class)))
+                .willThrow(new IllegalArgumentException("Le type doit être PARTICULIER ou ENTREPRISE"));
+
+        mvc.perform(post("/clients").contentType(MediaType.APPLICATION_JSON).content(nouveauClient))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erreur").value("Le type doit être PARTICULIER ou ENTREPRISE"));
     }
 
     @Test
     void creerClientChezUnConseillerPleinDoitRetourner400() throws Exception {
         given(clientService.creerClient(any(ClientCreateDto.class)))
-                .willThrow(new LimiteClientsException("Un conseiller ne peut pas gérer plus de 10 clients"));
+                .willThrow(new MetierException("Un conseiller ne peut pas gérer plus de 10 clients"));
 
         mvc.perform(post("/clients").contentType(MediaType.APPLICATION_JSON).content(nouveauClient))
                 .andExpect(status().isBadRequest())
@@ -94,7 +106,7 @@ class ClientControllerTest {
 
     @Test
     void lireClientDoitRetournerLeClient() throws Exception {
-        given(clientService.lireClient(1L)).willReturn(dupont);
+        given(clientService.lireClient(1L)).willReturn(Optional.of(dupont));
 
         mvc.perform(get("/clients/1"))
                 .andExpect(status().isOk())
@@ -103,18 +115,17 @@ class ClientControllerTest {
 
     @Test
     void lireClientIntrouvableDoitRetourner404() throws Exception {
-        given(clientService.lireClient(99L)).willThrow(new IntrouvableException("Client introuvable : 99"));
+        given(clientService.lireClient(99L)).willReturn(Optional.empty());
 
         mvc.perform(get("/clients/99"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.erreur").value("Client introuvable : 99"));
+                .andExpect(status().isNotFound());
     }
 
     @Test
     void modifierClientDoitRetournerLeClientModifie() throws Exception {
         ClientDto modifie = new ClientDto(
                 1L, "Dupont", "Jean", "3 rue Neuve", "69001", "Lyon", "0601020304", "PARTICULIER");
-        given(clientService.modifierClient(eq(1L), any(ClientUpdateDto.class))).willReturn(modifie);
+        given(clientService.modifierClient(eq(1L), any(ClientUpdateDto.class))).willReturn(Optional.of(modifie));
 
         mvc.perform(
                         patch("/clients/1")
@@ -134,10 +145,26 @@ class ClientControllerTest {
     }
 
     @Test
+    void modifierClientIntrouvableDoitRetourner404() throws Exception {
+        given(clientService.modifierClient(eq(99L), any(ClientUpdateDto.class))).willReturn(Optional.empty());
+
+        mvc.perform(patch("/clients/99").contentType(MediaType.APPLICATION_JSON).content("{\"ville\": \"Lyon\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void supprimerClientDoitRetourner204() throws Exception {
+        given(clientService.supprimerClient(1L)).willReturn(true);
+
         mvc.perform(delete("/clients/1"))
                 .andExpect(status().isNoContent());
+    }
 
-        then(clientService).should().supprimerClient(1L);
+    @Test
+    void supprimerClientIntrouvableDoitRetourner404() throws Exception {
+        given(clientService.supprimerClient(99L)).willReturn(false);
+
+        mvc.perform(delete("/clients/99"))
+                .andExpect(status().isNotFound());
     }
 }

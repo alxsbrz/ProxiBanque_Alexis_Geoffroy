@@ -5,7 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
-import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -19,21 +18,18 @@ import java.util.List;
 @Setter
 public class Client extends Personne {
 
+    public static final double SEUIL_FORTUNE = 500000;
+
     private String adresse;
     private String codePostal;
     private String ville;
     private String telephone;
-    @Pattern(regexp = "PARTICULIER|ENTREPRISE", message = "Le type doit être PARTICULIER ou ENTREPRISE")
     private String type;
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     private CompteCourant compteCourant;
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     private CompteEpargne compteEpargne;
-
-    @OneToMany
-    @JoinColumn(name = "client_id")
-    private List<CarteBancaire> cartes = new ArrayList<>();
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "client_id")
@@ -51,7 +47,15 @@ public class Client extends Personne {
     }
 
     public double getAvoirs() {
-        return getComptes().stream().mapToDouble(Compte::getSolde).sum();
+        double avoirs = 0;
+        for (Compte compte : getComptes()) {
+            avoirs += compte.getSolde();
+        }
+        return avoirs;
+    }
+
+    public boolean estFortune() {
+        return getAvoirs() > SEUIL_FORTUNE;
     }
 
     public void ajouterPlacement(Placement placement) {
@@ -59,6 +63,10 @@ public class Client extends Personne {
     }
 
     public void desactiverCartes() {
-        cartes.forEach(CarteBancaire::desactiver);
+        for (Compte compte : getComptes()) {
+            for (CarteBancaire carte : compte.getCartes()) {
+                carte.desactiver();
+            }
+        }
     }
 }

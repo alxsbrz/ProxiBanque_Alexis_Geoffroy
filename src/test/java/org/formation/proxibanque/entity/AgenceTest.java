@@ -13,13 +13,13 @@ class AgenceTest {
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
     @Test
-    void numeroDeCinqCaracteresAlphanumeriquesEstValide() {
+    void numeroDeCinqCaracteresEstValide() {
         assertThat(validator.validate(new Agence("AG001", LocalDate.now()))).isEmpty();
     }
 
     @Test
-    void numeroInvalideEstRefuse() {
-        assertThat(validator.validate(new Agence("AG-01", LocalDate.now()))).hasSize(1);
+    void numeroQuiNeFaitPasCinqCaracteresEstRefuse() {
+        assertThat(validator.validate(new Agence("AG01", LocalDate.now()))).hasSize(1);
         assertThat(validator.validate(new Agence("AG0001", LocalDate.now()))).hasSize(1);
     }
 }

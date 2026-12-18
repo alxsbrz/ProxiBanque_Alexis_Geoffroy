@@ -2,8 +2,7 @@ package org.formation.proxibanque.service;
 
 import org.formation.proxibanque.entity.CompteCourant;
 import org.formation.proxibanque.entity.CompteEpargne;
-import org.formation.proxibanque.exception.IntrouvableException;
-import org.formation.proxibanque.exception.SoldeInsuffisantException;
+import org.formation.proxibanque.exception.MetierException;
 import org.formation.proxibanque.repository.CompteRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,7 +59,7 @@ class VirementServiceImplTest {
         given(repository.findById(2L)).willReturn(Optional.of(destination));
 
         assertThatThrownBy(() -> service.virement(1L, 2L, 200))
-                .isInstanceOf(SoldeInsuffisantException.class);
+                .isInstanceOf(MetierException.class);
         assertThat(source.getSolde()).isEqualTo(100);
         assertThat(destination.getSolde()).isZero();
     }
@@ -86,6 +85,6 @@ class VirementServiceImplTest {
         given(repository.findById(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.virement(1L, 2L, 100))
-                .isInstanceOf(IntrouvableException.class);
+                .isInstanceOf(MetierException.class);
     }
 }

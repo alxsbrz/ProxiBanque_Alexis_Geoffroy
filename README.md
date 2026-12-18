@@ -168,18 +168,25 @@ curl -s -w ' [%{http_code}]\n' -X POST localhost:8080/clients/1/placements -H 'C
 curl -s -w ' [%{http_code}]\n' -X DELETE localhost:8080/clients/1
 ```
 
-## Ce qui nous a posé problème
+# Comment on a proceder
 
-**La carte bancaire.** Comme dit plus haut, on l'a déplacée du client vers le compte. Du coup c'est une agrégation et pas une composition : quand on supprime le client, ses comptes partent, mais les cartes restent en base, désactivées, comme le demande le sujet. Hibernate met juste le lien vers le compte à null avant de supprimer le compte.
+## Démarche
 
-**L'héritage des comptes.** On avait commencé avec `SINGLE_TABLE` (une seule table `compte` avec une colonne `dtype`), mais H2 nous mettait des erreurs sur cette colonne dans les tests. On est passés en `JOINED` : une table `compte` pour ce qui est commun, puis `compte_courant` et `compte_epargne`. Par contre, dans `import.sql`, il faut insérer le compte d'abord, puis la ligne courant ou épargne avec le même id.
+1. On est partis du sujet pour dessiner l'UML (cas d'utilisation, puis diagramme de classes), versionné en PlantUML dans uml/.
+2. Dans la première version, la carte bancaire était reliée au client. On l'a reliée au compte, plus logique puisqu'une carte débite un compte (03a avant, 03b après).
+3. À partir du diagramme, on a généré les entités avec l'aide de l'IA, puis on les a relues et ajustées.
+4. On a choisi une architecture en couches, sur le modèle du projet coffeeMachine vu en cours :
+   - entity : les données et les règles propres à chaque objet (débit, découvert, client fortuné, 10 clients au plus par conseiller) ;
+   - repository : l'accès à la base H2 avec Spring Data JPA ;
+   - service : les traitements métier, comme le virement fait en une seule transaction ;
+   - controller : les routes REST, avec les DTO et MapStruct pour les échanges JSON.
 
-**Les transactions.** On a mis un moment à comprendre pourquoi `MetierException` devait hériter de `RuntimeException` : par défaut, Spring n'annule une transaction que sur ce type d'exception. Sinon, un virement refusé au milieu aurait pu laisser un débit sans le crédit.
+## Difficultés
 
-**MapStruct.** Le mapper est en `ReportingPolicy.ERROR` comme dans le cours, donc il refuse de compiler si un champ n'est pas mappé. Il a fallu lister à la main les champs à ignorer (l'id, les comptes, les placements...).
-
-**Le diagramme.** Visual Paradigm Online nous a lâchés à la sauvegarde, donc on est passés sur PlantUML. Au final c'est mieux : les diagrammes sont versionnés avec le code.
-
+- Les contrôles par regex (@Pattern) étaient peu lisibles : on les a remplacés par des listes de valeurs autorisées dans les services.
+- L'héritage des comptes en SINGLE_TABLE posait problème avec H2 : on est passés en JOINED, ce qui a obligé à réécrire import.sql.
+- Quatre exceptions métier séparées sont devenues une seule MetierException, qui hérite de RuntimeException pour que Spring annule un virement refusé.
+  
 ## Ce qu'il reste à faire
 
 - la simulation de crédit (consommation et immobilier) ;
